@@ -12,10 +12,12 @@ import com.realestate.models.User;
 
 import java.util.Date;
 import java.util.List;
+import java.text.SimpleDateFormat;
 import java.util.Scanner;
 
 public class CLIApp {
     private final Scanner scanner = new Scanner(System.in);
+    private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd");
     private final PropertyRepository propertyRepo;
     private final UserRepository userRepo;
     private final TransactionRepository txRepo;
@@ -98,8 +100,8 @@ public class CLIApp {
                         int id = readInt("User ID: ");
                         String name = readText("Name: ");
                         String surname = readText("Surname: ");
-                        int age = readInt("Age: ");
-                        String phone = readText("Phone: ");
+                        int age = readValidatedAge("Age: ");
+                        String phone = readPhoneNumber("Phone: ");
                         String email = readText("Email: ");
                         userRepo.insertSeller(new Seller(id, name, surname, age, phone, email, true));
                         System.out.println("Seller registered.");
@@ -108,8 +110,8 @@ public class CLIApp {
                         User existing = userRepo.selectById(readInt("User ID to update: "));
                         String newName = readText("Name [" + existing.getName() + "]: ");
                         String newSurname = readText("Surname [" + existing.getSurname() + "]: ");
-                        int newAge = readInt("Age [" + existing.getAge() + "]: ");
-                        String newPhone = readText("Phone [" + existing.getPhone() + "]: ");
+                        int newAge = readValidatedAge("Age [" + existing.getAge() + "]: ");
+                        String newPhone = readPhoneNumber("Phone [" + existing.getPhone() + "]: ");
                         String newEmail = readText("Email [" + existing.getEmail() + "]: ");
                         existing.setName(newName);
                         existing.setSurname(newSurname);
@@ -128,6 +130,7 @@ public class CLIApp {
                         break;
                     case 5:
                         List<User> users = userRepo.selectAll();
+                        printUserHeader();
                         for (User u : users) printUser(u);
                         break;
                     case 0:
@@ -185,10 +188,12 @@ public class CLIApp {
                         printProperty(propertyRepo.selectById(readInt("Property ID: ")));
                         break;
                     case 5:
+                        printPropertyHeader();
                         for (Property prop : propertyRepo.selectAll()) printProperty(prop);
                         break;
                     case 6:
                         double min = readDouble("Minimum Price: ");
+                        printPropertyHeader();
                         for (Property prop : propertyRepo.selectAll(min)) printProperty(prop);
                         break;
                     case 0:
@@ -249,6 +254,7 @@ public class CLIApp {
                         printTransaction(txRepo.selectById(readInt("Transaction ID: ")));
                         break;
                     case 5:
+                        printTransactionHeader();
                         for (Transaction tx : txRepo.selectAll()) printTransaction(tx);
                         break;
                     case 0:
@@ -333,15 +339,66 @@ public class CLIApp {
         }
     }
 
+    private int readValidatedAge(String prompt) {
+        while (true) {
+            int age = readInt(prompt);
+            if (age >= 18 && age <= 120) {
+                return age;
+            }
+            System.out.println("Age must be between 18 and 120.");
+        }
+    }
+
+    private String readPhoneNumber(String prompt) {
+        while (true) {
+            String phone = readText(prompt);
+            if (phone.matches("\\d{10}")) {
+                return phone;
+            }
+            System.out.println("Phone number must contain exactly 10 digits.");
+        }
+    }
+
     private void printUser(User u) {
-        System.out.println(u.getUserId() + " | " + u.getName() + " " + u.getSurname() + " | " + u.getRole() + " | " + u.getPhone() + " | " + u.getEmail());
+        System.out.printf("%-5d %-22s %-12s %-15s %-28s%n",
+            u.getUserId(),
+            (u.getName() + " " + u.getSurname()),
+            u.getRole(),
+            u.getPhone(),
+            u.getEmail());
     }
 
     private void printProperty(Property p) {
-        System.out.println(p.getPropertyId() + " | " + p.getPropertyType() + " | owner " + p.getOwnerId() + " | broker " + p.getBrokerId() + " | price " + p.getPrice());
+        System.out.printf("%-10d %-16s %-10d %-10d %-12.2f%n",
+            p.getPropertyId(),
+            p.getPropertyType(),
+            p.getOwnerId(),
+            p.getBrokerId(),
+            p.getPrice());
     }
 
     private void printTransaction(Transaction t) {
-        System.out.println(t.getTransactionId() + " | property " + t.getPropertyId() + " | buyer " + t.getBuyerId() + " | " + t.getFinalPrice() + " | " + t.getPaymentMode() + " | " + t.getTransactionDate());
+        System.out.printf("%-14d %-10d %-10d %-12.2f %-12s %-12s%n",
+            t.getTransactionId(),
+            t.getPropertyId(),
+            t.getBuyerId(),
+            t.getFinalPrice(),
+            t.getPaymentMode(),
+            t.getTransactionDate() == null ? "N/A" : dateFormat.format(t.getTransactionDate()));
+    }
+
+    private void printUserHeader() {
+        System.out.printf("%-5s %-22s %-12s %-15s %-28s%n", "ID", "Name", "Role", "Phone", "Email");
+        System.out.println("-------------------------------------------------------------------------------");
+    }
+
+    private void printPropertyHeader() {
+        System.out.printf("%-10s %-16s %-10s %-10s %-12s%n", "PropertyID", "Type", "OwnerID", "BrokerID", "Price");
+        System.out.println("---------------------------------------------------------------");
+    }
+
+    private void printTransactionHeader() {
+        System.out.printf("%-14s %-10s %-10s %-12s %-12s %-12s%n", "TransactionID", "PropertyID", "BuyerID", "FinalPrice", "PaymentMode", "Date");
+        System.out.println("-------------------------------------------------------------------------------");
     }
 }
